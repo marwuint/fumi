@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Kanon Info
+Comment=Snowy Kanon system information display
+Exec=kanon-info
+Terminal=false
+Categories=Utility;Amusement;

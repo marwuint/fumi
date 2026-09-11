@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Suzu's To-do List
+Name[ja]=すずのびぼーろく
+Comment=A small, friendly personal task list
+Comment[ja]=すずと一緒に作業を覚えておくToDoリスト
+Exec=suzutodo
+Terminal=false
+Categories=Office;ProjectManagement;
+Keywords=todo;tasks;organizer;Suzu;

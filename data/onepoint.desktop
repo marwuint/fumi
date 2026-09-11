@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Misaki’s Point Check
+Comment=A tiny daily fortune from Misaki
+Exec=onepoint
+Terminal=false
+Categories=Game;Amusement;

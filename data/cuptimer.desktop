@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Cup Timer
+Comment=Three, four, and five minute noodle timer
+Exec=cuptimer
+Terminal=false
+Categories=Utility;Clock;

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=LmBat Battery Monitor
+Comment=Tiny mascot battery monitor
+Exec=lmbat
+Terminal=false
+Categories=System;Monitor;
+StartupNotify=false
