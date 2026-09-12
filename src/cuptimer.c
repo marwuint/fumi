@@ -13,7 +13,7 @@ typedef struct {
     GtkWidget *choices;
     GtkWidget *done;
     cairo_surface_t *frames[3];
-    unsigned int frame;
+    unsigned frame;
     gint64 deadline;
     int duration;
     int last_second;
@@ -51,7 +51,7 @@ update_timer(gpointer user_data)
         timer->frame = 2;
         gtk_widget_queue_draw(timer->picture);
         gtk_label_set_text(GTK_LABEL(timer->status), "できたよ☆");
-        gtk_widget_set_visible(timer->done, TRUE);
+        gtk_widget_set_visible(timer->done, true);
         timer->tick_id = 0;
         return G_SOURCE_REMOVE;
     }
@@ -59,7 +59,7 @@ update_timer(gpointer user_data)
     if (seconds != timer->last_second) {
         g_snprintf(label, sizeof(label), "あと %d秒だよ", seconds);
         gtk_label_set_text(GTK_LABEL(timer->status), label);
-        timer->frame = (unsigned int)seconds & 1U;
+        timer->frame = (unsigned)seconds & 1U;
         gtk_widget_queue_draw(timer->picture);
         timer->last_second = seconds;
     }
@@ -77,8 +77,8 @@ start_timer(GtkButton *button, gpointer user_data)
     timer->deadline = g_get_monotonic_time() +
                       (gint64)seconds * G_USEC_PER_SEC;
     timer->last_second = -1;
-    gtk_widget_set_visible(timer->choices, FALSE);
-    gtk_widget_set_visible(timer->done, FALSE);
+    gtk_widget_set_visible(timer->choices, false);
+    gtk_widget_set_visible(timer->done, false);
     update_timer(timer);
     timer->tick_id = g_timeout_add(250, update_timer, timer);
 }
@@ -107,7 +107,7 @@ free_timer(gpointer data)
 
     if (timer->tick_id != 0)
         g_source_remove(timer->tick_id);
-    for (unsigned int i = 0; i < G_N_ELEMENTS(timer->frames); ++i)
+    for (unsigned i = 0; i < G_N_ELEMENTS(timer->frames); ++i)
         cairo_surface_destroy(timer->frames[i]);
     g_free(timer);
 }
@@ -125,11 +125,11 @@ activate(GtkApplication *application, gpointer user_data)
 
     (void)user_data;
     timer->application = application;
-    for (unsigned int i = 0; i < G_N_ELEMENTS(timer->frames); ++i)
+    for (unsigned i = 0; i < G_N_ELEMENTS(timer->frames); ++i)
         timer->frames[i] = accone_cairo_surface_from_xpm(pictures[i]);
 
     gtk_window_set_title(GTK_WINDOW(window), "Instant Noodle Timer");
-    gtk_window_set_resizable(GTK_WINDOW(window), FALSE);
+    gtk_window_set_resizable(GTK_WINDOW(window), false);
     gtk_widget_set_margin_top(outer, 12);
     gtk_widget_set_margin_bottom(outer, 12);
     gtk_widget_set_margin_start(outer, 12);
@@ -139,18 +139,18 @@ activate(GtkApplication *application, gpointer user_data)
     gtk_drawing_area_set_content_width(GTK_DRAWING_AREA(timer->picture), 81);
     gtk_drawing_area_set_content_height(GTK_DRAWING_AREA(timer->picture), 81);
     gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(timer->picture), draw_face,
-                                   timer, NULL);
+                                   timer, nullptr);
     gtk_box_append(GTK_BOX(outer), timer->picture);
 
     gtk_widget_set_size_request(controls, 245, -1);
     timer->progress = gtk_progress_bar_new();
     gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(timer->progress), 0.0);
-    gtk_widget_set_hexpand(timer->progress, TRUE);
+    gtk_widget_set_hexpand(timer->progress, true);
     gtk_box_append(GTK_BOX(controls), timer->progress);
 
     timer->status = gtk_label_new("");
     gtk_label_set_xalign(GTK_LABEL(timer->status), 1.0f);
-    gtk_widget_set_vexpand(timer->status, TRUE);
+    gtk_widget_set_vexpand(timer->status, true);
     gtk_widget_set_valign(timer->status, GTK_ALIGN_CENTER);
     gtk_box_append(GTK_BOX(controls), timer->status);
 
@@ -163,7 +163,7 @@ activate(GtkApplication *application, gpointer user_data)
 
     timer->done = gtk_button_new_with_label("いただきます");
     gtk_widget_set_halign(timer->done, GTK_ALIGN_START);
-    gtk_widget_set_visible(timer->done, FALSE);
+    gtk_widget_set_visible(timer->done, false);
     g_signal_connect(timer->done, "clicked", G_CALLBACK(quit_timer), timer);
     gtk_box_append(GTK_BOX(controls), timer->done);
 
@@ -181,7 +181,7 @@ main(int argc, char **argv)
         "io.github.marwuint.CupTimer", G_APPLICATION_DEFAULT_FLAGS);
     int status;
 
-    g_signal_connect(application, "activate", G_CALLBACK(activate), NULL);
+    g_signal_connect(application, "activate", G_CALLBACK(activate), nullptr);
     status = g_application_run(G_APPLICATION(application), argc, argv);
     g_object_unref(application);
     return status;

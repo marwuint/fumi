@@ -106,7 +106,7 @@ free_point_check(gpointer data)
 {
     PointCheck *check = data;
     cairo_surface_destroy(check->misaki);
-    for (unsigned int i = 0; i < G_N_ELEMENTS(check->lines); ++i)
+    for (unsigned i = 0; i < G_N_ELEMENTS(check->lines); ++i)
         g_free(check->lines[i]);
     g_free(check);
 }
@@ -121,7 +121,7 @@ close_window(GtkButton *button, gpointer user_data)
 static void
 activate(GtkApplication *application, gpointer user_data)
 {
-    const time_t seed = time(NULL);
+    const time_t seed = time(nullptr);
     const size_t who_index = (size_t)seed % G_N_ELEMENTS(who);
     const size_t where_index = (size_t)seed % G_N_ELEMENTS(where);
     const size_t what_index = (size_t)seed % G_N_ELEMENTS(what);
@@ -136,7 +136,8 @@ activate(GtkApplication *application, gpointer user_data)
     (void)user_data;
     check->misaki = accone_cairo_surface_from_xpm((const char **)misaki);
     if ((seed % 7) < 3)
-        check->lines[0] = g_strconcat("俺と", who[who_index].word, NULL);
+        check->lines[0] = g_strconcat("俺と", who[who_index].word,
+                                      (const char *)nullptr);
     else
         check->lines[0] = g_strdup(who[who_index].word);
     check->lines[1] = g_strdup(where[where_index].word);
@@ -145,11 +146,11 @@ activate(GtkApplication *application, gpointer user_data)
     check->lines[3] = g_strdup_printf("%d  点だよ", score);
 
     gtk_window_set_title(GTK_WINDOW(window), "Misaki’s Point Check");
-    gtk_window_set_resizable(GTK_WINDOW(window), FALSE);
+    gtk_window_set_resizable(GTK_WINDOW(window), false);
     gtk_drawing_area_set_content_width(GTK_DRAWING_AREA(area), 400);
     gtk_drawing_area_set_content_height(GTK_DRAWING_AREA(area), 152);
     gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(area), draw_point_check,
-                                   check, NULL);
+                                   check, nullptr);
     gtk_overlay_set_child(GTK_OVERLAY(overlay), area);
 
     button = gtk_button_new_with_label(
@@ -176,7 +177,7 @@ main(int argc, char **argv)
         "io.github.marwuint.OnePoint", G_APPLICATION_DEFAULT_FLAGS);
     int status;
 
-    g_signal_connect(application, "activate", G_CALLBACK(activate), NULL);
+    g_signal_connect(application, "activate", G_CALLBACK(activate), nullptr);
     status = g_application_run(G_APPLICATION(application), argc, argv);
     g_object_unref(application);
     return status;

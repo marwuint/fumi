@@ -25,13 +25,13 @@
 
 typedef struct {
     char *memo;
-    gboolean done;
+    bool done;
     guint priority;
     GDate target_date;
     GDate end_date;
 } Task;
 
-typedef enum {
+typedef enum : unsigned char {
     SORT_DATE,
     SORT_PRIORITY,
     SORT_MEMO
@@ -50,7 +50,7 @@ typedef struct {
     GPtrArray *tasks;
     char *data_path;
     SortMode sort_mode;
-    gboolean smiling;
+    bool smiling;
     guint talk_timer;
     guint clock_timer;
     cairo_surface_t *background;
@@ -72,7 +72,7 @@ typedef struct {
 static const char *const priority_names[] = { "高い", "普通", "低い" };
 
 static void refresh_list(SuzuTodo *app);
-static gboolean save_tasks(SuzuTodo *app);
+static bool save_tasks(SuzuTodo *app);
 static void open_editor(SuzuTodo *app, Task *task);
 
 static void
@@ -103,24 +103,24 @@ date_string(const GDate *date)
                            g_date_get_month(date), g_date_get_day(date));
 }
 
-static gboolean
+static bool
 parse_date(const char *text, GDate *date)
 {
-    unsigned int year, month, day;
+    unsigned year, month, day;
 
-    if (text == NULL ||
+    if (text == nullptr ||
         (sscanf(text, "%u-%u-%u", &year, &month, &day) != 3 &&
          sscanf(text, "%u/%u/%u", &year, &month, &day) != 3))
-        return FALSE;
+        return false;
     if (year < 1 || year > 9999)
-        return FALSE;
+        return false;
     g_date_clear(date, 1);
     if (!g_date_valid_dmy((GDateDay)day, (GDateMonth)month,
                           (GDateYear)year))
-        return FALSE;
+        return false;
     g_date_set_dmy(date, (GDateDay)day, (GDateMonth)month,
                    (GDateYear)year);
-    return TRUE;
+    return true;
 }
 
 static void
@@ -146,13 +146,13 @@ calendar_get_date(GtkCalendar *calendar, GDate *date)
     g_date_time_unref(value);
 }
 
-static gboolean
+static bool
 is_overdue(const Task *task)
 {
     GDate today;
 
     if (task->done)
-        return FALSE;
+        return false;
     date_today(&today);
     return g_date_compare(&task->target_date, &today) < 0;
 }
@@ -162,14 +162,15 @@ selected_task(SuzuTodo *app)
 {
     GtkListBoxRow *row = gtk_list_box_get_selected_row(app->list);
 
-    return row == NULL ? NULL : g_object_get_data(G_OBJECT(row), "task");
+    return row == nullptr ? nullptr :
+           g_object_get_data(G_OBJECT(row), "task");
 }
 
 static void
 update_action_buttons(SuzuTodo *app)
 {
     Task *task = selected_task(app);
-    gboolean selected = task != NULL;
+    const bool selected = task != nullptr;
 
     gtk_widget_set_sensitive(app->edit_button, selected);
     gtk_widget_set_sensitive(app->done_button, selected);
@@ -210,7 +211,7 @@ column_label(const char *text, int width, float alignment)
     if (width > 0)
         gtk_widget_set_size_request(label, width, -1);
     else
-        gtk_widget_set_hexpand(label, TRUE);
+        gtk_widget_set_hexpand(label, true);
     return label;
 }
 
@@ -231,7 +232,7 @@ make_task_row(Task *task)
     priority = column_label(priority_names[MIN(task->priority, 2)], 72, 0.5f);
     date = column_label(date_text, 104, 0.5f);
     memo = column_label(task->memo, -1, 0.0f);
-    gtk_label_set_wrap(GTK_LABEL(memo), FALSE);
+    gtk_label_set_wrap(GTK_LABEL(memo), false);
     gtk_box_append(GTK_BOX(box), priority);
     gtk_box_append(GTK_BOX(box), date);
     gtk_box_append(GTK_BOX(box), memo);
@@ -251,7 +252,7 @@ make_task_row(Task *task)
     return row;
 }
 
-static gboolean
+static bool
 task_is_visible(SuzuTodo *app, const Task *task)
 {
     guint view = gtk_drop_down_get_selected(app->view_picker);
@@ -266,7 +267,8 @@ refresh_list(SuzuTodo *app)
     GtkWidget *child;
     GPtrArray *visible = g_ptr_array_new();
 
-    while ((child = gtk_widget_get_first_child(GTK_WIDGET(app->list))) != NULL)
+    while ((child = gtk_widget_get_first_child(GTK_WIDGET(app->list))) !=
+           nullptr)
         gtk_list_box_remove(app->list, child);
 
     for (guint i = 0; i < app->tasks->len; ++i) {
@@ -278,7 +280,7 @@ refresh_list(SuzuTodo *app)
     for (guint i = 0; i < visible->len; ++i)
         gtk_list_box_append(app->list,
                             make_task_row(g_ptr_array_index(visible, i)));
-    g_ptr_array_free(visible, TRUE);
+    g_ptr_array_free(visible, true);
     update_action_buttons(app);
 }
 
@@ -288,9 +290,9 @@ restore_clock(gpointer user_data)
     SuzuTodo *app = user_data;
 
     app->talk_timer = 0;
-    app->smiling = FALSE;
-    gtk_widget_set_visible(GTK_WIDGET(app->talk), FALSE);
-    gtk_widget_set_visible(GTK_WIDGET(app->clock), TRUE);
+    app->smiling = false;
+    gtk_widget_set_visible(GTK_WIDGET(app->talk), false);
+    gtk_widget_set_visible(GTK_WIDGET(app->clock), true);
     gtk_widget_queue_draw(GTK_WIDGET(app->scene));
     return G_SOURCE_REMOVE;
 }
@@ -300,10 +302,10 @@ suzu_says(SuzuTodo *app, const char *message)
 {
     if (app->talk_timer != 0)
         g_source_remove(app->talk_timer);
-    app->smiling = TRUE;
+    app->smiling = true;
     gtk_label_set_text(app->talk, message);
-    gtk_widget_set_visible(GTK_WIDGET(app->clock), FALSE);
-    gtk_widget_set_visible(GTK_WIDGET(app->talk), TRUE);
+    gtk_widget_set_visible(GTK_WIDGET(app->clock), false);
+    gtk_widget_set_visible(GTK_WIDGET(app->talk), true);
     gtk_widget_queue_draw(GTK_WIDGET(app->scene));
     app->talk_timer = g_timeout_add_seconds(4, restore_clock, app);
 }
@@ -345,19 +347,19 @@ draw_scene(GtkDrawingArea *area, cairo_t *cr, int width, int height,
     cairo_restore(cr);
 }
 
-static gboolean
+static bool
 atomic_write(const char *path, const char *data, gsize length, GError **error)
 {
-    char *temporary = g_strconcat(path, ".XXXXXX", NULL);
-    int descriptor = g_mkstemp_full(temporary, O_RDWR, 0600);
+    char *temporary = g_strconcat(path, ".XXXXXX", (const char *)nullptr);
+    int descriptor = g_mkstemp_full(temporary, O_RDWR, 0o600);
     gsize written = 0;
-    gboolean ok = TRUE;
+    bool ok = true;
 
     if (descriptor < 0) {
         g_set_error(error, G_FILE_ERROR, g_file_error_from_errno(errno),
                     "Cannot create %s: %s", temporary, g_strerror(errno));
         g_free(temporary);
-        return FALSE;
+        return false;
     }
     while (written < length) {
         ssize_t amount = write(descriptor, data + written, length - written);
@@ -366,7 +368,7 @@ atomic_write(const char *path, const char *data, gsize length, GError **error)
         if (amount <= 0) {
             g_set_error(error, G_FILE_ERROR, g_file_error_from_errno(errno),
                         "Cannot write %s: %s", temporary, g_strerror(errno));
-            ok = FALSE;
+            ok = false;
             break;
         }
         written += (gsize)amount;
@@ -374,17 +376,17 @@ atomic_write(const char *path, const char *data, gsize length, GError **error)
     if (ok && fsync(descriptor) != 0) {
         g_set_error(error, G_FILE_ERROR, g_file_error_from_errno(errno),
                     "Cannot sync %s: %s", temporary, g_strerror(errno));
-        ok = FALSE;
+        ok = false;
     }
     if (close(descriptor) != 0 && ok) {
         g_set_error(error, G_FILE_ERROR, g_file_error_from_errno(errno),
                     "Cannot close %s: %s", temporary, g_strerror(errno));
-        ok = FALSE;
+        ok = false;
     }
     if (ok && g_rename(temporary, path) != 0) {
         g_set_error(error, G_FILE_ERROR, g_file_error_from_errno(errno),
                     "Cannot replace %s: %s", path, g_strerror(errno));
-        ok = FALSE;
+        ok = false;
     }
     if (!ok)
         g_unlink(temporary);
@@ -392,14 +394,14 @@ atomic_write(const char *path, const char *data, gsize length, GError **error)
     return ok;
 }
 
-static gboolean
+static bool
 save_tasks(SuzuTodo *app)
 {
     GKeyFile *key = g_key_file_new();
     char *contents;
     gsize length;
-    GError *error = NULL;
-    gboolean ok;
+    GError *error = nullptr;
+    bool ok;
 
     g_key_file_set_integer(key, "Suzutodo", "format", 1);
     g_key_file_set_integer(key, "Suzutodo", "tasks", (int)app->tasks->len);
@@ -418,7 +420,7 @@ save_tasks(SuzuTodo *app)
         g_free(ended);
         g_free(group);
     }
-    contents = g_key_file_to_data(key, &length, NULL);
+    contents = g_key_file_to_data(key, &length, nullptr);
     ok = atomic_write(app->data_path, contents, length, &error);
     if (!ok) {
         char *message = g_strdup_printf("I couldn't save the list: %s",
@@ -436,7 +438,7 @@ static void
 load_tasks(SuzuTodo *app)
 {
     GKeyFile *key = g_key_file_new();
-    GError *error = NULL;
+    GError *error = nullptr;
 
     if (!g_key_file_load_from_file(key, app->data_path, G_KEY_FILE_NONE,
                                    &error)) {
@@ -447,7 +449,7 @@ load_tasks(SuzuTodo *app)
         return;
     }
     int count = g_key_file_get_integer(key, "Suzutodo", "tasks", &error);
-    if (error != NULL || count < 0 || count > 100000) {
+    if (error != nullptr || count < 0 || count > 100000) {
         g_warning("Ignoring invalid Suzutodo task count");
         g_clear_error(&error);
         g_key_file_unref(key);
@@ -459,13 +461,13 @@ load_tasks(SuzuTodo *app)
         char *target;
         char *ended;
 
-        task->memo = g_key_file_get_string(key, group, "memo", NULL);
-        task->done = g_key_file_get_boolean(key, group, "done", NULL);
+        task->memo = g_key_file_get_string(key, group, "memo", nullptr);
+        task->done = g_key_file_get_boolean(key, group, "done", nullptr);
         task->priority = (guint)CLAMP(
-            g_key_file_get_integer(key, group, "priority", NULL), 0, 2);
-        target = g_key_file_get_string(key, group, "target-date", NULL);
-        ended = g_key_file_get_string(key, group, "end-date", NULL);
-        if (task->memo == NULL || !parse_date(target, &task->target_date) ||
+            g_key_file_get_integer(key, group, "priority", nullptr), 0, 2);
+        target = g_key_file_get_string(key, group, "target-date", nullptr);
+        ended = g_key_file_get_string(key, group, "end-date", nullptr);
+        if (task->memo == nullptr || !parse_date(target, &task->target_date) ||
             !parse_date(ended, &task->end_date)) {
             task_free(task);
         } else {
@@ -484,39 +486,39 @@ between(const char *body, const char *opening, const char *closing)
     const char *start = strstr(body, opening);
     const char *end;
 
-    if (start == NULL)
-        return NULL;
+    if (start == nullptr)
+        return nullptr;
     start += strlen(opening);
     end = strstr(start, closing);
-    return end == NULL ? NULL : g_strndup(start, (gsize)(end - start));
+    return end == nullptr ? nullptr : g_strndup(start, (gsize)(end - start));
 }
 
-static gboolean
+static bool
 import_legacy(SuzuTodo *app)
 {
     const char *legacy_path = "SUZUTODO.DAT";
-    char *raw = NULL;
-    char *utf8 = NULL;
+    char *raw = nullptr;
+    char *utf8 = nullptr;
     gsize length;
     const char *position;
 
     if (g_file_test(app->data_path, G_FILE_TEST_EXISTS) ||
-        !g_file_get_contents(legacy_path, &raw, &length, NULL))
-        return FALSE;
-    if (g_utf8_validate(raw, (gssize)length, NULL))
+        !g_file_get_contents(legacy_path, &raw, &length, nullptr))
+        return false;
+    if (g_utf8_validate(raw, (gssize)length, nullptr))
         utf8 = g_strdup(raw);
     else
-        utf8 = g_convert(raw, (gssize)length, "UTF-8", "EUC-JP", NULL, NULL,
-                         NULL);
-    if (utf8 == NULL)
-        utf8 = g_convert(raw, (gssize)length, "UTF-8", "SHIFT_JIS", NULL,
-                         NULL, NULL);
+        utf8 = g_convert(raw, (gssize)length, "UTF-8", "EUC-JP", nullptr,
+                         nullptr, nullptr);
+    if (utf8 == nullptr)
+        utf8 = g_convert(raw, (gssize)length, "UTF-8", "SHIFT_JIS", nullptr,
+                         nullptr, nullptr);
     g_free(raw);
-    if (utf8 == NULL)
-        return FALSE;
+    if (utf8 == nullptr)
+        return false;
 
     position = utf8;
-    while ((position = strstr(position, "<job>")) != NULL) {
+    while ((position = strstr(position, "<job>")) != nullptr) {
         const char *end = strstr(position, "</job>");
         char *job;
         char *memo;
@@ -524,18 +526,18 @@ import_legacy(SuzuTodo *app)
         char *ended;
         Task *task;
 
-        if (end == NULL)
+        if (end == nullptr)
             break;
         job = g_strndup(position + 5, (gsize)(end - position - 5));
         memo = between(job, "<memo>", "</memo>");
         term = between(job, "<term ", ">");
         ended = between(job, "<end ", ">");
-        if (memo != NULL && term != NULL && ended != NULL) {
+        if (memo != nullptr && term != nullptr && ended != nullptr) {
             task = g_new0(Task, 1);
             task->memo = g_strdup(g_strstrip(memo));
-            task->done = strstr(job, "<done>") != NULL;
-            task->priority = strstr(job, "<hurry>") != NULL ? 0 :
-                             strstr(job, "<quite>") != NULL ? 2 : 1;
+            task->done = strstr(job, "<done>") != nullptr;
+            task->priority = strstr(job, "<hurry>") != nullptr ? 0 :
+                             strstr(job, "<quite>") != nullptr ? 2 : 1;
             if (parse_date(g_strstrip(term), &task->target_date) &&
                 parse_date(g_strstrip(ended), &task->end_date))
                 g_ptr_array_add(app->tasks, task);
@@ -550,9 +552,9 @@ import_legacy(SuzuTodo *app)
     }
     g_free(utf8);
     if (app->tasks->len == 0)
-        return FALSE;
+        return false;
     save_tasks(app);
-    return TRUE;
+    return true;
 }
 
 static void
@@ -596,14 +598,14 @@ editor_save_clicked(GtkButton *button, gpointer user_data)
     Task *task = editor->task;
 
     gtk_text_buffer_get_bounds(buffer, &start, &end);
-    memo = gtk_text_buffer_get_text(buffer, &start, &end, FALSE);
+    memo = gtk_text_buffer_get_text(buffer, &start, &end, false);
     g_strstrip(memo);
     if (*memo == '\0') {
         gtk_label_set_text(editor->error, "Please enter something to do.");
         g_free(memo);
         return;
     }
-    if (task == NULL) {
+    if (task == nullptr) {
         task = g_new0(Task, 1);
         g_ptr_array_add(editor->app->tasks, task);
     } else {
@@ -616,7 +618,7 @@ editor_save_clicked(GtkButton *button, gpointer user_data)
     calendar_get_date(editor->ended, &task->end_date);
     save_tasks(editor->app);
     refresh_list(editor->app);
-    suzu_says(editor->app, editor->task == NULL ?
+    suzu_says(editor->app, editor->task == nullptr ?
               "Added to the list. Let's do our best!" :
               "All fixed up for you.");
     gtk_window_destroy(GTK_WINDOW(gtk_widget_get_root(GTK_WIDGET(button))));
@@ -625,7 +627,9 @@ editor_save_clicked(GtkButton *button, gpointer user_data)
 static void
 open_editor(SuzuTodo *app, Task *task)
 {
-    static const char *const priorities[] = { "高い", "普通", "低い", NULL };
+    static const char *const priorities[] = {
+        "高い", "普通", "低い", nullptr
+    };
     Editor *editor = g_new0(Editor, 1);
     GtkWidget *dialog = gtk_window_new();
     GtkWidget *content = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
@@ -651,10 +655,10 @@ open_editor(SuzuTodo *app, Task *task)
                                            &editor->target);
 
     gtk_window_set_title(GTK_WINDOW(dialog),
-                         task == NULL ? "A new thing" : "Edit task");
+                         task == nullptr ? "A new thing" : "Edit task");
     gtk_window_set_transient_for(GTK_WINDOW(dialog), GTK_WINDOW(app->window));
-    gtk_window_set_modal(GTK_WINDOW(dialog), TRUE);
-    gtk_window_set_destroy_with_parent(GTK_WINDOW(dialog), TRUE);
+    gtk_window_set_modal(GTK_WINDOW(dialog), true);
+    gtk_window_set_destroy_with_parent(GTK_WINDOW(dialog), true);
     gtk_window_set_default_size(GTK_WINDOW(dialog), 560, 470);
     gtk_widget_set_margin_start(grid, 18);
     gtk_widget_set_margin_end(grid, 18);
@@ -690,7 +694,7 @@ open_editor(SuzuTodo *app, Task *task)
     gtk_window_set_child(GTK_WINDOW(dialog), content);
 
     date_today(&today);
-    if (task == NULL) {
+    if (task == nullptr) {
         calendar_set_date(editor->target, &today);
         calendar_set_date(editor->ended, &today);
         gtk_drop_down_set_selected(editor->priority, 1);
@@ -715,7 +719,7 @@ static void
 add_clicked(GtkButton *button, gpointer user_data)
 {
     (void)button;
-    open_editor(user_data, NULL);
+    open_editor(user_data, nullptr);
 }
 
 static void
@@ -725,7 +729,7 @@ edit_clicked(GtkButton *button, gpointer user_data)
 
     (void)button;
     Task *task = selected_task(app);
-    if (task != NULL)
+    if (task != nullptr)
         open_editor(app, task);
 }
 
@@ -743,7 +747,7 @@ complete_clicked(GtkButton *button, gpointer user_data)
     Task *task = selected_task(app);
 
     (void)button;
-    if (task == NULL)
+    if (task == nullptr)
         return;
     task->done = !task->done;
     if (task->done)
@@ -764,11 +768,11 @@ static void
 delete_chosen(GObject *source, GAsyncResult *result, gpointer user_data)
 {
     DeleteRequest *request = user_data;
-    GError *error = NULL;
+    GError *error = nullptr;
     int choice = gtk_alert_dialog_choose_finish(GTK_ALERT_DIALOG(source),
                                                  result, &error);
 
-    if (error == NULL && choice == 1 &&
+    if (error == nullptr && choice == 1 &&
         g_ptr_array_remove(request->app->tasks, request->task)) {
         save_tasks(request->app);
         refresh_list(request->app);
@@ -786,10 +790,10 @@ delete_clicked(GtkButton *button, gpointer user_data)
     Task *task = selected_task(app);
     GtkAlertDialog *dialog;
     DeleteRequest *request;
-    static const char *const buttons[] = { "Cancel", "Delete", NULL };
+    static const char *const buttons[] = { "Cancel", "Delete", nullptr };
 
     (void)button;
-    if (task == NULL)
+    if (task == nullptr)
         return;
     request = g_new(DeleteRequest, 1);
     request->app = app;
@@ -801,7 +805,7 @@ delete_clicked(GtkButton *button, gpointer user_data)
     gtk_alert_dialog_set_buttons(dialog, buttons);
     gtk_alert_dialog_set_cancel_button(dialog, 0);
     gtk_alert_dialog_set_default_button(dialog, 0);
-    gtk_alert_dialog_choose(dialog, GTK_WINDOW(app->window), NULL,
+    gtk_alert_dialog_choose(dialog, GTK_WINDOW(app->window), nullptr,
                             delete_chosen, request);
     g_object_unref(dialog);
 }
@@ -811,11 +815,11 @@ clear_chosen(GObject *source, GAsyncResult *result, gpointer user_data)
 {
     GtkWidget *owner = user_data;
     SuzuTodo *app = g_object_get_data(G_OBJECT(owner), "suzutodo-state");
-    GError *error = NULL;
+    GError *error = nullptr;
     int choice = gtk_alert_dialog_choose_finish(GTK_ALERT_DIALOG(source),
                                                  result, &error);
 
-    if (error == NULL && choice == 1) {
+    if (error == nullptr && choice == 1) {
         for (guint i = app->tasks->len; i > 0; --i) {
             Task *task = g_ptr_array_index(app->tasks, i - 1);
             if (task->done)
@@ -834,7 +838,7 @@ clear_clicked(GtkButton *button, gpointer user_data)
 {
     SuzuTodo *app = user_data;
     GtkAlertDialog *dialog;
-    static const char *const buttons[] = { "Cancel", "Clear", NULL };
+    static const char *const buttons[] = { "Cancel", "Clear", nullptr };
 
     (void)button;
     dialog = gtk_alert_dialog_new("Clear completed tasks?");
@@ -843,7 +847,7 @@ clear_clicked(GtkButton *button, gpointer user_data)
     gtk_alert_dialog_set_buttons(dialog, buttons);
     gtk_alert_dialog_set_cancel_button(dialog, 0);
     gtk_alert_dialog_set_default_button(dialog, 0);
-    gtk_alert_dialog_choose(dialog, GTK_WINDOW(app->window), NULL,
+    gtk_alert_dialog_choose(dialog, GTK_WINDOW(app->window), nullptr,
                             clear_chosen, g_object_ref(app->window));
     g_object_unref(dialog);
 }
@@ -876,7 +880,7 @@ sort_clicked(GtkButton *button, gpointer user_data)
 
 static GtkWidget *
 sort_button(SuzuTodo *app, const char *label, SortMode mode, int width,
-            gboolean expand)
+            bool expand)
 {
     GtkWidget *button = gtk_button_new_with_label(label);
 
@@ -893,7 +897,7 @@ window_close_requested(GtkWindow *window, gpointer user_data)
 {
     (void)window;
     save_tasks(user_data);
-    return FALSE;
+    return false;
 }
 
 static void
@@ -907,7 +911,7 @@ app_state_free(gpointer data)
         g_source_remove(app->clock_timer);
     cairo_surface_destroy(app->background);
     cairo_surface_destroy(app->smile);
-    g_ptr_array_free(app->tasks, TRUE);
+    g_ptr_array_free(app->tasks, true);
     g_free(app->data_path);
     g_free(app);
 }
@@ -941,12 +945,12 @@ make_scene(SuzuTodo *app)
     app->scene = GTK_DRAWING_AREA(gtk_drawing_area_new());
     gtk_drawing_area_set_content_width(app->scene, 496);
     gtk_drawing_area_set_content_height(app->scene, 260);
-    gtk_drawing_area_set_draw_func(app->scene, draw_scene, app, NULL);
+    gtk_drawing_area_set_draw_func(app->scene, draw_scene, app, nullptr);
     gtk_overlay_set_child(GTK_OVERLAY(overlay), GTK_WIDGET(app->scene));
 
     app->talk = GTK_LABEL(gtk_label_new(""));
     app->clock = GTK_LABEL(gtk_label_new(""));
-    gtk_label_set_wrap(app->talk, TRUE);
+    gtk_label_set_wrap(app->talk, true);
     gtk_label_set_xalign(app->talk, 0.5f);
     gtk_label_set_xalign(app->clock, 0.5f);
     gtk_widget_add_css_class(GTK_WIDGET(app->talk), "scene-text");
@@ -958,7 +962,7 @@ make_scene(SuzuTodo *app)
     gtk_widget_set_margin_bottom(text_box, 16);
     gtk_box_append(GTK_BOX(text_box), GTK_WIDGET(app->clock));
     gtk_box_append(GTK_BOX(text_box), GTK_WIDGET(app->talk));
-    gtk_widget_set_visible(GTK_WIDGET(app->talk), FALSE);
+    gtk_widget_set_visible(GTK_WIDGET(app->talk), false);
     gtk_overlay_add_overlay(GTK_OVERLAY(overlay), text_box);
     return overlay;
 }
@@ -967,7 +971,7 @@ static void
 activate(GtkApplication *application, gpointer user_data)
 {
     static const char *const views[] = {
-        "おわってないさぎょう", "おわったさぎょう", "ぜんぶ", NULL
+        "おわってないさぎょう", "おわったさぎょう", "ぜんぶ", nullptr
     };
     SuzuTodo *app = g_new0(SuzuTodo, 1);
     GtkWidget *root = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
@@ -978,17 +982,19 @@ activate(GtkApplication *application, gpointer user_data)
     GtkWidget *heading = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
     GtkWidget *scroll = gtk_scrolled_window_new();
     GtkWidget *scene;
-    char *data_dir = g_build_filename(g_get_user_data_dir(), "suzutodo", NULL);
-    gboolean imported;
+    char *data_dir = g_build_filename(g_get_user_data_dir(), "suzutodo",
+                                      (const char *)nullptr);
+    bool imported;
 
     (void)user_data;
     app->tasks = g_ptr_array_new_with_free_func(task_free);
     app->background = accone_cairo_surface_from_xpm((const char **)background);
     app->smile = accone_cairo_surface_from_xpm((const char **)suzu_smile);
     app->sort_mode = SORT_DATE;
-    if (g_mkdir_with_parents(data_dir, 0700) != 0)
+    if (g_mkdir_with_parents(data_dir, 0o700) != 0)
         g_warning("Could not create %s: %s", data_dir, g_strerror(errno));
-    app->data_path = g_build_filename(data_dir, "tasks.ini", NULL);
+    app->data_path = g_build_filename(data_dir, "tasks.ini",
+                                      (const char *)nullptr);
     g_free(data_dir);
 
     app->window = gtk_application_window_new(application);
@@ -1006,7 +1012,7 @@ activate(GtkApplication *application, gpointer user_data)
     app->edit_button = gtk_button_new_with_label("なおすの");
     app->done_button = gtk_button_new_with_label("おわったの");
     app->delete_button = gtk_button_new_with_label("けしちゃうの");
-    gtk_widget_set_hexpand(GTK_WIDGET(app->view_picker), TRUE);
+    gtk_widget_set_hexpand(GTK_WIDGET(app->view_picker), true);
     gtk_box_append(GTK_BOX(toolbar), GTK_WIDGET(app->view_picker));
     gtk_box_append(GTK_BOX(toolbar), add);
     gtk_box_append(GTK_BOX(toolbar), app->edit_button);
@@ -1022,16 +1028,16 @@ activate(GtkApplication *application, gpointer user_data)
     gtk_box_append(GTK_BOX(root), toolbar);
 
     gtk_box_append(GTK_BOX(heading),
-                   sort_button(app, "ゆうせん", SORT_PRIORITY, 78, FALSE));
+                   sort_button(app, "ゆうせん", SORT_PRIORITY, 78, false));
     gtk_box_append(GTK_BOX(heading),
-                   sort_button(app, "きじつ", SORT_DATE, 110, FALSE));
+                   sort_button(app, "きじつ", SORT_DATE, 110, false));
     gtk_box_append(GTK_BOX(heading),
-                   sort_button(app, "やること", SORT_MEMO, -1, TRUE));
+                   sort_button(app, "やること", SORT_MEMO, -1, true));
     gtk_box_append(GTK_BOX(root), heading);
 
     app->list = GTK_LIST_BOX(gtk_list_box_new());
     gtk_list_box_set_selection_mode(app->list, GTK_SELECTION_SINGLE);
-    gtk_widget_set_vexpand(scroll, TRUE);
+    gtk_widget_set_vexpand(scroll, true);
     gtk_widget_set_size_request(scroll, -1, 185);
     gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll),
                                    GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
@@ -1092,7 +1098,7 @@ main(int argc, char **argv)
     accone_configure_renderer();
     application = gtk_application_new("io.github.marwuint.SuzuTodo",
                                       G_APPLICATION_DEFAULT_FLAGS);
-    g_signal_connect(application, "activate", G_CALLBACK(activate), NULL);
+    g_signal_connect(application, "activate", G_CALLBACK(activate), nullptr);
     status = g_application_run(G_APPLICATION(application), argc, argv);
     g_object_unref(application);
     return status;

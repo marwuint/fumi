@@ -9,7 +9,7 @@
 #include "../assets/oneclock/char06.xpm"
 #include "xpm-util.h"
 
-enum { FACE_COUNT = 6 };
+static constexpr unsigned FACE_COUNT = 6;
 
 typedef struct {
     GtkApplication *application;
@@ -17,7 +17,7 @@ typedef struct {
     GtkWidget *popover;
     cairo_surface_t *faces[FACE_COUNT];
     guint tick_id;
-    unsigned int face;
+    unsigned face;
 } Clock;
 
 static const char *const character_names[FACE_COUNT] = {
@@ -55,7 +55,7 @@ draw_clock(GtkDrawingArea *area, cairo_t *cr, int width, int height,
     Clock *clock = user_data;
     char date_text[32];
     char time_text[32];
-    time_t now = time(NULL);
+    time_t now = time(nullptr);
     struct tm local;
 
     (void)area;
@@ -127,7 +127,7 @@ make_character_menu(Clock *clock)
     gtk_widget_set_margin_start(box, 6);
     gtk_widget_set_margin_end(box, 6);
 
-    for (unsigned int i = 0; i < FACE_COUNT; ++i) {
+    for (unsigned i = 0; i < FACE_COUNT; ++i) {
         GtkWidget *button = gtk_button_new_with_label(character_names[i]);
         gtk_widget_add_css_class(button, "flat");
         g_object_set_data(G_OBJECT(button), "face-index", GUINT_TO_POINTER(i));
@@ -142,7 +142,7 @@ make_character_menu(Clock *clock)
     gtk_box_append(GTK_BOX(box), quit);
 
     gtk_popover_set_child(GTK_POPOVER(popover), box);
-    gtk_popover_set_autohide(GTK_POPOVER(popover), TRUE);
+    gtk_popover_set_autohide(GTK_POPOVER(popover), true);
     return popover;
 }
 
@@ -153,7 +153,7 @@ free_clock(gpointer data)
 
     if (clock->tick_id != 0)
         g_source_remove(clock->tick_id);
-    for (unsigned int i = 0; i < FACE_COUNT; ++i)
+    for (unsigned i = 0; i < FACE_COUNT; ++i)
         cairo_surface_destroy(clock->faces[i]);
     g_free(clock);
 }
@@ -172,11 +172,11 @@ activate(GtkApplication *application, gpointer user_data)
 
     (void)user_data;
     clock->application = application;
-    for (unsigned int i = 0; i < FACE_COUNT; ++i)
+    for (unsigned i = 0; i < FACE_COUNT; ++i)
         clock->faces[i] = accone_cairo_surface_from_xpm(pictures[i]);
 
     gtk_window_set_title(GTK_WINDOW(window), "One Clock");
-    gtk_window_set_resizable(GTK_WINDOW(window), FALSE);
+    gtk_window_set_resizable(GTK_WINDOW(window), false);
 
     clock->area = gtk_drawing_area_new();
     gtk_drawing_area_set_content_width(GTK_DRAWING_AREA(clock->area), 200);
@@ -184,7 +184,7 @@ activate(GtkApplication *application, gpointer user_data)
     gtk_widget_set_tooltip_text(clock->area,
                                 "Right-click to choose a character");
     gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(clock->area), draw_clock,
-                                   clock, NULL);
+                                   clock, nullptr);
     gtk_window_set_child(GTK_WINDOW(window), clock->area);
 
     clock->popover = make_character_menu(clock);
@@ -209,7 +209,7 @@ main(int argc, char **argv)
         "io.github.marwuint.OneClock", G_APPLICATION_DEFAULT_FLAGS);
     int status;
 
-    g_signal_connect(application, "activate", G_CALLBACK(activate), NULL);
+    g_signal_connect(application, "activate", G_CALLBACK(activate), nullptr);
     status = g_application_run(G_APPLICATION(application), argc, argv);
     g_object_unref(application);
     return status;

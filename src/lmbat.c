@@ -17,14 +17,16 @@
 #include "../assets/battery/penguin-bar.xpm"
 #include "xpm-util.h"
 
-enum { MASCOT_COUNT = 2, FACE_COUNT = 3, BAR_HEIGHT = 52 };
+static constexpr unsigned MASCOT_COUNT = 2;
+static constexpr unsigned FACE_COUNT = 3;
+static constexpr int BAR_HEIGHT = 52;
 
-typedef enum {
+typedef enum : unsigned char {
     MASCOT_GIRL,
     MASCOT_PENGUIN
 } Mascot;
 
-typedef enum {
+typedef enum : unsigned char {
     POWER_AC,
     POWER_BATTERY,
     POWER_UNKNOWN
@@ -33,7 +35,7 @@ typedef enum {
 typedef struct {
     PowerState state;
     int percent;
-    unsigned int batteries;
+    unsigned batteries;
     char description[32];
 } PowerInfo;
 
@@ -48,55 +50,55 @@ typedef struct {
     guint refresh_id;
 } LmBat;
 
-static const int mascot_widths[MASCOT_COUNT] = { 75, 79 };
-static const int bar_y[MASCOT_COUNT] = { 43, 44 };
+static constexpr int mascot_widths[MASCOT_COUNT] = { 75, 79 };
+static constexpr int bar_y[MASCOT_COUNT] = { 43, 44 };
 
 static char *
 read_attribute(const char *directory, const char *name)
 {
-    char *path = g_build_filename(directory, name, NULL);
-    char *contents = NULL;
+    char *path = g_build_filename(directory, name, (const char *)nullptr);
+    char *contents = nullptr;
 
-    if (!g_file_get_contents(path, &contents, NULL, NULL))
-        contents = NULL;
+    if (!g_file_get_contents(path, &contents, nullptr, nullptr))
+        contents = nullptr;
     g_free(path);
-    if (contents != NULL)
+    if (contents != nullptr)
         g_strstrip(contents);
     return contents;
 }
 
-static gboolean
+static bool
 read_uint64_attribute(const char *directory, const char *name, guint64 *value)
 {
     char *contents = read_attribute(directory, name);
-    char *end = NULL;
+    char *end = nullptr;
     guint64 parsed;
 
-    if (contents == NULL || *contents == '\0') {
+    if (contents == nullptr || *contents == '\0') {
         g_free(contents);
-        return FALSE;
+        return false;
     }
     if (*contents == '-') {
         g_free(contents);
-        return FALSE;
+        return false;
     }
 
     errno = 0;
     parsed = g_ascii_strtoull(contents, &end, 10);
     if (errno != 0 || end == contents || *end != '\0') {
         g_free(contents);
-        return FALSE;
+        return false;
     }
 
     *value = parsed;
     g_free(contents);
-    return TRUE;
+    return true;
 }
 
-static gboolean
+static bool
 status_is(const char *status, const char *expected)
 {
-    return status != NULL && g_ascii_strcasecmp(status, expected) == 0;
+    return status != nullptr && g_ascii_strcasecmp(status, expected) == 0;
 }
 
 static PowerInfo
@@ -104,34 +106,35 @@ query_power(void)
 {
     const char *root = g_getenv("LMBAT_POWER_SUPPLY_PATH");
     PowerInfo info = { POWER_UNKNOWN, -1, 0, "unavailable" };
-    gboolean external_known = FALSE;
-    gboolean external_online = FALSE;
-    gboolean discharging = FALSE;
-    gboolean charging = FALSE;
-    gboolean full = FALSE;
+    bool external_known = false;
+    bool external_online = false;
+    bool discharging = false;
+    bool charging = false;
+    bool full = false;
     guint64 energy_now = 0, energy_full = 0;
     guint64 charge_now = 0, charge_full = 0;
-    unsigned int energy_count = 0, charge_count = 0;
-    unsigned int percent_count = 0;
+    unsigned energy_count = 0, charge_count = 0;
+    unsigned percent_count = 0;
     guint percent_sum = 0;
-    GError *error = NULL;
+    GError *error = nullptr;
     GDir *entries;
     const char *entry;
 
-    if (root == NULL || *root == '\0')
+    if (root == nullptr || *root == '\0')
         root = "/sys/class/power_supply";
 
     entries = g_dir_open(root, 0, &error);
-    if (entries == NULL) {
+    if (entries == nullptr) {
         g_clear_error(&error);
         return info;
     }
 
-    while ((entry = g_dir_read_name(entries)) != NULL) {
-        char *directory = g_build_filename(root, entry, NULL);
+    while ((entry = g_dir_read_name(entries)) != nullptr) {
+        char *directory = g_build_filename(root, entry,
+                                           (const char *)nullptr);
         char *type = read_attribute(directory, "type");
 
-        if (type == NULL) {
+        if (type == nullptr) {
             g_free(directory);
             continue;
         }
@@ -143,8 +146,8 @@ query_power(void)
             guint64 battery_energy_full = 0;
             guint64 battery_charge_now = 0;
             guint64 battery_charge_full = 0;
-            gboolean have_energy;
-            gboolean have_charge;
+            bool have_energy;
+            bool have_charge;
             char *status;
 
             if (read_uint64_attribute(directory, "present", &present) &&
@@ -199,7 +202,7 @@ query_power(void)
             guint64 online;
 
             if (read_uint64_attribute(directory, "online", &online)) {
-                external_known = TRUE;
+                external_known = true;
                 external_online |= online != 0;
             }
         }
@@ -243,7 +246,7 @@ draw_monitor(GtkDrawingArea *area, cairo_t *cr, int width, int height,
              gpointer user_data)
 {
     LmBat *monitor = user_data;
-    const unsigned int face = (unsigned int)monitor->power.state;
+    const unsigned face = monitor->power.state;
 
     (void)area;
     (void)width;
@@ -327,7 +330,7 @@ make_menu(LmBat *monitor)
     gtk_widget_set_margin_start(box, 6);
     gtk_widget_set_margin_end(box, 6);
 
-    for (unsigned int i = 0; i < MASCOT_COUNT; ++i) {
+    for (unsigned i = 0; i < MASCOT_COUNT; ++i) {
         GtkWidget *button = gtk_button_new_with_label(labels[i]);
         gtk_widget_add_css_class(button, "flat");
         g_object_set_data(G_OBJECT(button), "mascot", GUINT_TO_POINTER(i));
@@ -342,7 +345,7 @@ make_menu(LmBat *monitor)
     gtk_box_append(GTK_BOX(box), quit);
 
     gtk_popover_set_child(GTK_POPOVER(popover), box);
-    gtk_popover_set_autohide(GTK_POPOVER(popover), TRUE);
+    gtk_popover_set_autohide(GTK_POPOVER(popover), true);
     return popover;
 }
 
@@ -365,12 +368,13 @@ begin_window_move(GtkGestureClick *gesture, int presses, double x, double y,
 {
     LmBat *monitor = user_data;
     GtkNative *native = gtk_widget_get_native(monitor->area);
-    GdkSurface *surface = native == NULL ? NULL : gtk_native_get_surface(native);
+    GdkSurface *surface = native == nullptr ? nullptr :
+                          gtk_native_get_surface(native);
     GtkEventController *controller = GTK_EVENT_CONTROLLER(gesture);
     GdkDevice *device = gtk_event_controller_get_current_event_device(controller);
 
     (void)presses;
-    if (surface != NULL && GDK_IS_TOPLEVEL(surface) && device != NULL) {
+    if (surface != nullptr && GDK_IS_TOPLEVEL(surface) && device != nullptr) {
         gdk_toplevel_begin_move(GDK_TOPLEVEL(surface), device, GDK_BUTTON_PRIMARY,
                                 x, y,
                                 gtk_event_controller_get_current_event_time(controller));
@@ -388,9 +392,9 @@ key_pressed(GtkEventControllerKey *controller, guint keyval, guint keycode,
     (void)state;
     if (keyval == GDK_KEY_Escape || gdk_keyval_to_lower(keyval) == GDK_KEY_q) {
         g_application_quit(G_APPLICATION(monitor->application));
-        return TRUE;
+        return true;
     }
-    return FALSE;
+    return false;
 }
 
 static void
@@ -400,8 +404,8 @@ free_monitor(gpointer data)
 
     if (monitor->refresh_id != 0)
         g_source_remove(monitor->refresh_id);
-    for (unsigned int mascot = 0; mascot < MASCOT_COUNT; ++mascot) {
-        for (unsigned int face = 0; face < FACE_COUNT; ++face)
+    for (unsigned mascot = 0; mascot < MASCOT_COUNT; ++mascot) {
+        for (unsigned face = 0; face < FACE_COUNT; ++face)
             cairo_surface_destroy(monitor->faces[mascot][face]);
         cairo_surface_destroy(monitor->bars[mascot]);
     }
@@ -451,8 +455,8 @@ activate(GtkApplication *application, gpointer user_data)
     (void)user_data;
     monitor->application = application;
     monitor->mascot = MASCOT_GIRL;
-    for (unsigned int mascot = 0; mascot < MASCOT_COUNT; ++mascot) {
-        for (unsigned int face = 0; face < FACE_COUNT; ++face)
+    for (unsigned mascot = 0; mascot < MASCOT_COUNT; ++mascot) {
+        for (unsigned face = 0; face < FACE_COUNT; ++face)
             monitor->faces[mascot][face] =
                 accone_cairo_surface_from_xpm(pictures[mascot][face]);
         monitor->bars[mascot] =
@@ -461,8 +465,8 @@ activate(GtkApplication *application, gpointer user_data)
 
     install_transparent_style();
     gtk_window_set_title(GTK_WINDOW(window), "LmBat");
-    gtk_window_set_decorated(GTK_WINDOW(window), FALSE);
-    gtk_window_set_resizable(GTK_WINDOW(window), FALSE);
+    gtk_window_set_decorated(GTK_WINDOW(window), false);
+    gtk_window_set_resizable(GTK_WINDOW(window), false);
     gtk_widget_add_css_class(window, "lmbat");
 
     monitor->area = gtk_drawing_area_new();
@@ -470,8 +474,8 @@ activate(GtkApplication *application, gpointer user_data)
                                        mascot_widths[monitor->mascot]);
     gtk_drawing_area_set_content_height(GTK_DRAWING_AREA(monitor->area), 101);
     gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(monitor->area), draw_monitor,
-                                   monitor, NULL);
-    gtk_widget_set_focusable(monitor->area, TRUE);
+                                   monitor, nullptr);
+    gtk_widget_set_focusable(monitor->area, true);
     gtk_window_set_child(GTK_WINDOW(window), monitor->area);
 
     monitor->popover = make_menu(monitor);
@@ -549,7 +553,7 @@ main(int argc, char **argv)
     accone_configure_renderer();
     application = gtk_application_new("io.github.marwuint.LmBat",
                                       G_APPLICATION_DEFAULT_FLAGS);
-    g_signal_connect(application, "activate", G_CALLBACK(activate), NULL);
+    g_signal_connect(application, "activate", G_CALLBACK(activate), nullptr);
     status = g_application_run(G_APPLICATION(application), argc, argv);
     g_object_unref(application);
     return status;

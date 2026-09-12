@@ -7,10 +7,10 @@
 static void
 accone_configure_renderer(void)
 {
-    if (g_getenv("GSK_RENDERER") == NULL)
-        g_setenv("GSK_RENDERER", "cairo", FALSE);
-    if (g_getenv("GDK_DISABLE") == NULL)
-        g_setenv("GDK_DISABLE", "gl", FALSE);
+    if (g_getenv("GSK_RENDERER") == nullptr)
+        g_setenv("GSK_RENDERER", "cairo", false);
+    if (g_getenv("GDK_DISABLE") == nullptr)
+        g_setenv("GDK_DISABLE", "gl", false);
 }
 
 static cairo_surface_t *

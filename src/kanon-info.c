@@ -9,13 +9,11 @@
 #include "../assets/kanon-info/snow.xpm"
 #include "xpm-util.h"
 
-enum {
-    DEFAULT_WIDTH = 480,
-    DEFAULT_HEIGHT = 360,
-    FRAMES_PER_SECOND = 12,
-    MESSAGE_FRAMES = 80,
-    SPRITE_SIZE = 16
-};
+static constexpr int DEFAULT_WIDTH = 480;
+static constexpr int DEFAULT_HEIGHT = 360;
+static constexpr int FRAMES_PER_SECOND = 12;
+static constexpr int MESSAGE_FRAMES = 80;
+static constexpr int SPRITE_SIZE = 16;
 
 typedef struct {
     int phase;
@@ -28,7 +26,7 @@ typedef struct {
 } Snowflake;
 
 typedef struct {
-    gboolean fullscreen;
+    bool fullscreen;
     int width;
     int height;
 } Options;
@@ -115,10 +113,10 @@ draw_snowflake(cairo_t *cr, const KanonInfo *info, const Snowflake *flake)
 static void
 set_current_time(char *buffer, size_t size)
 {
-    const time_t now = time(NULL);
+    const time_t now = time(nullptr);
     struct tm local;
 
-    if (localtime_r(&now, &local) == NULL ||
+    if (localtime_r(&now, &local) == nullptr ||
         strftime(buffer, size, "%Y年%m月%d日 %H時%M分%S秒", &local) == 0)
         g_strlcpy(buffer, "現在時刻を取得できません", size);
 }
@@ -267,9 +265,9 @@ key_scene(GtkEventControllerKey *controller, guint keyval, guint keycode,
     (void)keycode;
     (void)state;
     if (!gtk_window_is_fullscreen(GTK_WINDOW(info->window)))
-        return FALSE;
+        return false;
     leave_fullscreen(info);
-    return TRUE;
+    return true;
 }
 
 static void
@@ -306,13 +304,13 @@ activate(GtkApplication *application, gpointer user_data)
     gtk_window_set_title(GTK_WINDOW(window), "Kanon Info");
     gtk_window_set_default_size(GTK_WINDOW(window), options->width,
                                 options->height);
-    gtk_window_set_resizable(GTK_WINDOW(window), TRUE);
+    gtk_window_set_resizable(GTK_WINDOW(window), true);
     gtk_drawing_area_set_content_width(GTK_DRAWING_AREA(info->area),
                                        options->width);
     gtk_drawing_area_set_content_height(GTK_DRAWING_AREA(info->area),
                                         options->height);
     gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(info->area), draw_scene,
-                                   info, NULL);
+                                   info, nullptr);
     gtk_window_set_child(GTK_WINDOW(window), info->area);
 
     g_signal_connect(click, "pressed", G_CALLBACK(click_scene), info);
@@ -328,7 +326,7 @@ activate(GtkApplication *application, gpointer user_data)
     gtk_window_present(GTK_WINDOW(window));
 }
 
-static gboolean
+static bool
 parse_geometry(const char *geometry, int *width, int *height)
 {
     char *end;
@@ -338,16 +336,16 @@ parse_geometry(const char *geometry, int *width, int *height)
     if (end == geometry)
         return geometry[0] == '+' || geometry[0] == '-';
     if (*end != 'x' && *end != 'X')
-        return FALSE;
+        return false;
     parsed_height = strtol(end + 1, &end, 10);
     if (parsed_width < 160 || parsed_width > 16384 ||
         parsed_height < 120 || parsed_height > 16384)
-        return FALSE;
+        return false;
     if (*end != '\0' && *end != '+' && *end != '-')
-        return FALSE;
+        return false;
     *width = (int)parsed_width;
     *height = (int)parsed_height;
-    return TRUE;
+    return true;
 }
 
 static void
@@ -363,17 +361,17 @@ print_help(const char *program)
 int
 main(int argc, char **argv)
 {
-    Options options = { FALSE, DEFAULT_WIDTH, DEFAULT_HEIGHT };
+    Options options = { false, DEFAULT_WIDTH, DEFAULT_HEIGHT };
     GtkApplication *application;
-    char *application_argv[] = { argv[0], NULL };
+    char *application_argv[] = { argv[0], nullptr };
     int status;
 
     for (int i = 1; i < argc; ++i) {
-        const char *geometry = NULL;
+        const char *geometry = nullptr;
 
         if (strcmp(argv[i], "-root") == 0 ||
             strcmp(argv[i], "--fullscreen") == 0) {
-            options.fullscreen = TRUE;
+            options.fullscreen = true;
         } else if (strcmp(argv[i], "-h") == 0 ||
                    strcmp(argv[i], "--help") == 0) {
             print_help(argv[0]);
@@ -388,7 +386,7 @@ main(int argc, char **argv)
             return EXIT_FAILURE;
         }
 
-        if (geometry != NULL &&
+        if (geometry != nullptr &&
             !parse_geometry(geometry, &options.width, &options.height)) {
             g_printerr("%s: invalid geometry: %s\n", argv[0], geometry);
             return EXIT_FAILURE;

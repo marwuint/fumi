@@ -4,7 +4,7 @@ PREFIX ?= /usr/local
 
 CPPFLAGS += $(shell $(PKG_CONFIG) --cflags gtk4)
 CFLAGS ?= -O2 -pipe
-CFLAGS += -std=c11 -Wall -Wextra -Wpedantic
+CFLAGS += -std=c2y -Wall -Wextra -Wpedantic
 LDLIBS += $(shell $(PKG_CONFIG) --libs gtk4)
 
 PROGRAMS := build/oneclock build/cuptimer build/onepoint build/lmbat build/kanon-info build/suzutodo
